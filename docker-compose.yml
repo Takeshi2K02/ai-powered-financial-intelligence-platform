@@ -1,0 +1,161 @@
+# Docker Compose — Local development orchestration.
+#
+# Services:
+#   web      - Next.js frontend  (port 3000)
+#   api      - FastAPI backend   (port 8000)
+#   db       - PostgreSQL        (port 5432)
+#   pgadmin  - pgAdmin 4         (port 5050) — profile: tools
+#
+# Usage:
+#   docker compose up --build              # Start all services
+#   docker compose up web api              # Skip local DB (use external DB)
+#   docker compose --profile tools up -d   # Include pgAdmin
+#   docker compose logs -f api             # Stream backend logs
+#   docker compose exec api bash           # Shell into backend container
+#   docker compose down -v                 # Stop and remove volumes
+
+services:
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  web:
+    build:
+      # Build context is the apps/web directory — the Dockerfile lives there and
+      # all COPY instructions are relative to it.
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: runner
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      # FIX #1: Inside the Docker network, 'localhost' resolves to the web
+      # container itself — NOT to the api container. Use the Compose service
+      # name 'api' as the hostname so requests actually reach the backend.
+      - NEXT_PUBLIC_API_BASE_URL=http://api:8000
+      # FIX #2: From a browser the user hits localhost:3000, so the public-facing
+      # app URL remains localhost. This is a server-side build-time variable only.
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    # FIX #3: web does not call the API at container start-up — it serves
+    # pre-built HTML/JS. A hard dependency on api being healthy blocks the web
+    # container from ever starting if the API is slow or degraded. Use 'service_started'
+    # so web starts once the api container is running, regardless of health status.
+    depends_on:
+      api:
+        condition: service_started
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── Backend ───────────────────────────────────────────────────────────────────
+  api:
+    build:
+      # Build context is apps/api — Dockerfile and requirements.txt live there.
+      context: ./apps/api
+      dockerfile: Dockerfile
+      target: runner
+    ports:
+      - "8000:8000"
+    # FIX #4: env_file is valid but apps/api/.env will not exist on a fresh clone
+    # (only .env.example ships in Git). Document the required setup step and make
+    # the path explicit. The 'environment' block below overrides any conflicting
+    # values so the container works even if .env has blanks.
+    #
+    # SETUP: run `cp apps/api/.env.example apps/api/.env` before `docker compose up`
+    env_file:
+      - path: ./apps/api/.env
+        required: false     # Prevent a hard failure when .env doesn't exist yet;
+                            # the 'environment' block below supplies all required values.
+    environment:
+      # These values override anything in .env for the Docker environment.
+      # They use Compose service names as hostnames, which is correct inside
+      # the app-network bridge network.
+      - APP_ENV=development
+      - DEBUG=true
+      - LOG_LEVEL=DEBUG
+      - API_V1_PREFIX=/api/v1
+      # 'db' is the Compose service name — resolves to the postgres container.
+      - DATABASE_URL=postgresql+asyncpg://finai:finai_dev_password@db:5432/finai_db
+      # Allow requests from the browser (localhost:3000) and from within the network.
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:3001,http://web:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      # wget is used here because curl is not present in python:3.12-slim.
+      # The Dockerfile installs wget explicitly for this purpose.
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # FIX #5: Give the API more time to start before the first health probe.
+      # uvicorn + SQLAlchemy engine initialisation on first request can take >15s.
+      start_period: 20s
+
+  # ── PostgreSQL ────────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: finai
+      POSTGRES_PASSWORD: finai_dev_password
+      POSTGRES_DB: finai_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # init.sql runs once on first container creation (when the data volume is empty).
+      - ./scripts/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finai -d finai_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── pgAdmin (optional dev tool) ───────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    # Only starts when explicitly requested:
+    #   docker compose --profile tools up -d
+    profiles:
+      - tools
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@finai.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    # FIX #6: Mount a named volume so pgAdmin server registrations survive restarts.
+    # Without this, all server configs are lost every time the container is recreated.
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  app-network:
+    driver: bridge

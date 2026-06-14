@@ -1,0 +1,146 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AI Financial Intelligence Platform — Root .gitignore
+#
+# Scope: repository-wide rules that apply to ALL apps, packages, and services.
+# App-specific rules belong in apps/web/.gitignore and apps/api/.gitignore.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Operating System ──────────────────────────────────────────────────────────
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Icon\r
+
+# Windows
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux (KDE)
+.directory
+
+# ── IDEs & Editors ────────────────────────────────────────────────────────────
+# JetBrains (PyCharm, WebStorm, IntelliJ)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Visual Studio Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json.example
+
+# Cursor AI
+.cursor/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Neovim
+*.swp
+*.swo
+*~
+.vim/
+.nvim/
+
+# Emacs
+\#*\#
+.\#*
+
+# ── Environment Files ─────────────────────────────────────────────────────────
+# CRITICAL: Never commit secrets. Use *.example files as templates.
+.env
+.env.local
+.env.staging
+.env.production
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+.env.*.local
+# Wildcard catches any other .env variants (e.g. .env.docker, .env.ci)
+.env.*
+# Explicitly re-allow template files — they contain no secrets
+!.env.example
+!.env.*.example
+
+# ── Secrets & Credentials ─────────────────────────────────────────────────────
+# TLS / Certificates
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.p12
+*.pfx
+*.p8
+*.jks
+*.keystore
+
+# Google Cloud / Vertex AI service account keys
+service-account.json
+service-account-*.json
+gcp-credentials.json
+gcp-key*.json
+*-service-account.json
+application_default_credentials.json
+credentials.json
+
+# Azure credentials (local CLI state and key exports)
+.azure/
+azure-credentials*.json
+azuredeploy.parameters.local.json
+
+# Generic secret patterns
+*secret*.json
+*secrets*.yaml
+*secrets*.yml
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# Allow docker-compose.override.yml to be created locally without committing.
+# It is the standard mechanism for per-developer compose overrides.
+docker-compose.override.yml
+
+# Exported Docker image tarballs
+*.tar
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ── CI/CD Artifacts ───────────────────────────────────────────────────────────
+test-results/
+junit*.xml
+*.junit.xml
+coverage-reports/
+
+# ── Monorepo Tooling ──────────────────────────────────────────────────────────
+.turbo/
+.moon/
+
+# ── Profiling & Observability ─────────────────────────────────────────────────
+*.prof
+*.pstats
+trace/
+profiles/
+
+# ── Temporary Files ───────────────────────────────────────────────────────────
+tmp/
+temp/
+.tmp/
+.cache/
+*.tmp
+*.bak
+*.orig

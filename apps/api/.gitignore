@@ -1,0 +1,140 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# apps/api — FastAPI Backend .gitignore
+#
+# These rules are scoped to apps/api/ only. Root-level rules (OS files,
+# IDE files, secrets) are handled by the root .gitignore.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Python Virtual Environments ───────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ── Python Bytecode & Cache ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# ── Package / Distribution Builds ────────────────────────────────────────────
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-link
+.installed.cfg
+MANIFEST
+.eggs/
+
+# ── Testing & Coverage ────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+nosetests.xml
+test-results/
+junit*.xml
+
+# ── Type Checking ─────────────────────────────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+.pyre/
+
+# ── Linting ───────────────────────────────────────────────────────────────────
+.ruff_cache/
+.pylint.d/
+
+# ── Environment Files ─────────────────────────────────────────────────────────
+# CRITICAL: Never commit secrets. Use .env.example as the template.
+.env
+.env.*
+# Explicitly un-ignore template files — they contain no real secrets.
+# Without this negation, .env.* above would also swallow .env.example.
+!.env.example
+!.env.*.example
+
+# ── Database Files ────────────────────────────────────────────────────────────
+# Local SQLite dev databases (never commit data files)
+*.db
+*.sqlite
+*.sqlite3
+
+# Alembic: generated migration scripts SHOULD be committed (they are source code).
+# Remove this section if you decide to commit migrations, which is the recommended practice.
+# If you intentionally want to ignore generated migrations, uncomment the line below:
+# alembic/versions/*.py
+#
+# WARNING: The original pattern "alembic/versions/*.py  # comment" was BROKEN —
+# .gitignore does not support inline comments. The comment text was treated as
+# part of the pattern, so the rule never matched any file.
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Profiling & Benchmarking ──────────────────────────────────────────────────
+# Output from cProfile, py-spy, memray, etc.
+*.prof
+*.pstats
+profile_output/
+.memray/
+
+# ── Jupyter Notebooks ─────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+# NOTE: *.ipynb is NOT ignored here — Jupyter notebooks may be committed for
+# documentation and exploratory analysis. Add *.ipynb if your team prefers not to.
+
+# ── Documentation Build Outputs ───────────────────────────────────────────────
+docs/_build/
+site/
+
+# ── AI / Vector Search Local Artifacts ───────────────────────────────────────
+# Local FAISS or other vector index files built during development/testing.
+# Production indexes live in Pinecone — these are never committed.
+*.faiss
+*.index
+*.bin
+embeddings_cache/
+vector_store/
+local_index/
+
+# ── GCP / Vertex AI ───────────────────────────────────────────────────────────
+# Service account key files in any naming convention
+gcp-key*.json
+*-service-account.json
+application_default_credentials.json
+vertex-credentials*.json
+# GCP local application config written by `gcloud auth application-default login`
+.config/gcloud/
+
+# ── Azure ─────────────────────────────────────────────────────────────────────
+# Azure CLI local state (written by `az login`)
+.azure/
+azure-credentials*.json
+
+# ── Celery / Task Queues ──────────────────────────────────────────────────────
+# If Celery is added for async task processing:
+celerybeat-schedule
+celerybeat-schedule.*
+celerybeat.pid
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig
